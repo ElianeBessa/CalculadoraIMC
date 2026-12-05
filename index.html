@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Natal Leve — Calculadora de IMC</title>
+    <style>
+        :root {
+            --primary: #5F030A;
+            --primary-hover: #7F1D1D;
+            --secondary: #45664B;
+            --secondary-bg: #F4F9F4;
+            --secondary-border: #C4E9C7;
+            --surface: #FCF9F7;
+            --card-bg: #FFFFFF;
+            --panel-bg: #F6F3F1;
+            --text: #1B1C1B;
+            --text-muted: #574240;
+            --border: #DEC0BD;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--surface);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Camada de fundo natalino minimalista */
+        .christmas-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .christmas-bg svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 720px;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(95, 3, 10, 0.04);
+        }
+
+        .visual-panel {
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border);
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+        }
+
+        .visual-panel svg {
+            margin: auto 0;
+        }
+
+        .visual-caption {
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+            width: 100%;
+        }
+
+        .tag {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--secondary);
+            margin-bottom: 4px;
+        }
+
+        .visual-caption p {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .form-panel {
+            padding: 36px;
+        }
+
+        h1 {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        label span {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background-color: var(--surface);
+            color: var(--text);
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background-color: #FFFFFF;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s ease;
+        }
+
+        .btn-calc {
+            flex: 2;
+            background-color: var(--primary);
+            color: #FFFFFF;
+            border: 1px solid var(--primary);
+        }
+
+        .btn-calc:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-clear {
+            flex: 1;
+            background-color: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .btn-clear:hover {
+            background-color: var(--panel-bg);
+            color: var(--text);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background-color: var(--panel-bg);
+            display: none;
+        }
+
+        .result.healthy {
+            background-color: var(--secondary-bg);
+            border-color: var(--secondary-border);
+        }
+
+        .result.error {
+            background-color: #FFDAD6;
+            border-color: #BA1A1A;
+            color: #93000A;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .result-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .result-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background-color: #E5E2E0;
+        }
+
+        .healthy .badge {
+            background-color: #C4E9C7;
+            color: #173720;
+        }
+
+        .imc-num {
+            font-family: "Courier New", monospace;
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .healthy .imc-num {
+            color: var(--secondary);
+        }
+
+        .imc-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        @media (max-width: 640px) {
+            .card {
+                grid-template-columns: 1fr;
+            }
+            .visual-panel {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Cenário Natalino Minimalista de Fundo (Flocos de neve, árvores, estrelas e presentes) -->
+    <div class="christmas-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <!-- Símbolo reutilizável: Floco de Neve Detalhado -->
+                <g id="floco-grande" stroke="#45664B" stroke-width="1.4" stroke-linecap="round">
+                    <path d="M0 -24V24M-24 0H24M-17 -17L17 17M17 -17L-17 17"/>
+                    <path d="M-5 -18L0 -13L5 -18M-5 18L0 13L5 18M-18 -5L-13 0L-18 5M18 -5L13 0L18 5"/>
+                    <circle cx="0" cy="0" r="3" fill="#FCF9F7"/>
+                </g>
+
+                <!-- Símbolo reutilizável: Floco de Neve Pequeno -->
+                <g id="floco-pequeno" stroke="#8A716F" stroke-width="1.2" stroke-linecap="round">
+                    <path d="M0 -12V12M-12 0H12M-8.5 -8.5L8.5 8.5M8.5 -8.5L-8.5 8.5"/>
+                </g>
+
+                <!-- Símbolo reutilizável: Árvore de Natal Minimalista -->
+                <g id="arvore-natal">
+                    <path d="M0 -70L-28 -25H-12L-36 15H36L12 -25H28L0 -70Z" fill="#45664B" fill-opacity="0.14" stroke="#45664B" stroke-width="1.6" stroke-linejoin="round"/>
+                    <rect x="-5" y="15" width="10" height="14" rx="1.5" fill="#5F030A" fill-opacity="0.35"/>
+                    <circle cx="-8" cy="-32" r="2.2" fill="#5F030A" fill-opacity="0.6"/>
+                    <circle cx="10" cy="-12" r="2.2" fill="#5F030A" fill-opacity="0.6"/>
+                    <circle cx="-12" cy="4" r="2.2" fill="#5F030A" fill-opacity="0.6"/>
+                </g>
+
+                <!-- Símbolo reutilizável: Estrela de 4 pontas -->
+                <path id="estrela" d="M0 -10L2.2 -2.2L10 0L2.2 2.2L0 10L-2.2 2.2L-10 0L-2.2 -2.2L0 -10Z" fill="#5F030A" fill-opacity="0.28"/>
+            </defs>
+
+            <!-- Colinas suaves de neve na base -->
+            <path d="M-40 835C220 795 460 855 740 825C1020 795 1240 845 1480 815V920H-40V835Z" fill="#F4EFEA"/>
+            <path d="M-40 860C280 830 520 875 820 845C1100 818 1280 860 1480 845V920H-40V860Z" fill="#EDE6E0" fill-opacity="0.7"/>
+
+            <!-- Árvores de Natal distribuídas na paisagem inferior -->
+            <g opacity="0.75">
+                <use href="#arvore-natal" transform="translate(110, 810) scale(1.15)"/>
+                <use href="#arvore-natal" transform="translate(185, 822) scale(0.8)"/>
+                <use href="#arvore-natal" transform="translate(310, 828) scale(0.65)"/>
+
+                <use href="#arvore-natal" transform="translate(1130, 825) scale(0.75)"/>
+                <use href="#arvore-natal" transform="translate(1240, 812) scale(1.2)"/>
+                <use href="#arvore-natal" transform="translate(1335, 820) scale(0.9)"/>
+            </g>
+
+            <!-- Presente minimalista próximo à árvore esquerda -->
+            <g transform="translate(232, 822)" opacity="0.55" stroke="#5F030A" stroke-width="1.4">
+                <rect x="0" y="6" width="22" height="18" rx="2" fill="#FFFFFF"/>
+                <path d="M11 6V24M0 15H22"/>
+                <path d="M11 6C8 1 3 2 6 6M11 6C14 1 19 2 16 6" stroke-linecap="round"/>
+            </g>
+
+            <!-- Flocos de neve grandes -->
+            <g opacity="0.38">
+                <use href="#floco-grande" transform="translate(130, 140)"/>
+                <use href="#floco-grande" transform="translate(1310, 165) scale(1.1)"/>
+                <use href="#floco-grande" transform="translate(240, 490) scale(0.85)"/>
+                <use href="#floco-grande" transform="translate(1210, 520) scale(0.9)"/>
+                <use href="#floco-grande" transform="translate(720, 85) scale(0.8)"/>
+            </g>
+
+            <!-- Flocos de neve pequenos e estrelas -->
+            <g opacity="0.35">
+                <use href="#floco-pequeno" transform="translate(85, 310)"/>
+                <use href="#floco-pequeno" transform="translate(290, 210)"/>
+                <use href="#floco-pequeno" transform="translate(190, 650)"/>
+                <use href="#floco-pequeno" transform="translate(1160, 240)"/>
+                <use href="#floco-pequeno" transform="translate(1355, 360)"/>
+                <use href="#floco-pequeno" transform="translate(1270, 660)"/>
+                <use href="#floco-pequeno" transform="translate(520, 110) scale(0.75)"/>
+                <use href="#floco-pequeno" transform="translate(940, 120) scale(0.75)"/>
+
+                <use href="#estrela" transform="translate(215, 110)"/>
+                <use href="#estrela" transform="translate(1235, 115)"/>
+                <use href="#estrela" transform="translate(110, 560) scale(0.8)"/>
+                <use href="#estrela" transform="translate(1340, 580) scale(0.8)"/>
+                <use href="#estrela" transform="translate(1240, 725) scale(0.9)"/>
+            </g>
+
+            <!-- Pontinhos de neve caindo suavemente -->
+            <g fill="#8A716F" fill-opacity="0.28">
+                <circle cx="165" cy="230" r="2.5"/>
+                <circle cx="340" cy="145" r="2"/>
+                <circle cx="145" cy="420" r="2"/>
+                <circle cx="280" cy="610" r="2.5"/>
+                <circle cx="1115" cy="150" r="2"/>
+                <circle cx="1285" cy="285" r="2.5"/>
+                <circle cx="1150" cy="430" r="2"/>
+                <circle cx="1320" cy="480" r="2.5"/>
+                <circle cx="620" cy="65" r="2"/>
+                <circle cx="830" cy="70" r="2"/>
+            </g>
+        </svg>
+    </div>
+
+    <main class="card">
+        <aside class="visual-panel">
+            <!-- Ilustração Natalina Minimalista (Guirlanda e Pinheiro) -->
+            <svg width="160" height="160" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="90" cy="90" r="64" stroke="#DEC0BD" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <circle cx="90" cy="90" r="54" stroke="#45664B" stroke-width="2" stroke-opacity="0.5"/>
+                <!-- Pinheiro minimalista central -->
+                <path d="M90 42L66 80H80L60 112H120L100 80H114L90 42Z" fill="#45664B" fill-opacity="0.18" stroke="#45664B" stroke-width="2" stroke-linejoin="round"/>
+                <rect x="85" y="112" width="10" height="14" rx="2" fill="#5F030A"/>
+                <!-- Estrela no topo -->
+                <path d="M90 22L92.5 29.5L100 32L92.5 34.5L90 42L87.5 34.5L80 32L87.5 29.5L90 22Z" fill="#5F030A"/>
+                <!-- Enfeites sutis -->
+                <circle cx="84" cy="70" r="3" fill="#5F030A"/>
+                <circle cx="98" cy="88" r="3" fill="#5F030A"/>
+                <circle cx="78" cy="100" r="3" fill="#5F030A"/>
+                <circle cx="102" cy="103" r="2.5" fill="#7F1D1D"/>
+            </svg>
+
+            <div class="visual-caption">
+                <span class="tag">Edição de Natal</span>
+                <p>Leveza e bem-estar nas celebrações de fim de ano.</p>
+            </div>
+        </aside>
+
+        <section class="form-panel">
+            <h1>Calculadora de IMC</h1>
+            <p class="subtitle">Preencha seus dados para calcular seu índice.</p>
+
+            <form id="imc-form">
+                <div class="field">
+                    <label for="peso">Peso <span>kg</span></label>
+                    <input type="number" id="peso" step="0.1" placeholder="Ex: 68.5">
+                </div>
+
+                <div class="field">
+                    <label for="altura">Altura <span>cm ou m</span></label>
+                    <input type="number" id="altura" step="0.01" placeholder="Ex: 170 ou 1.70">
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn-calc">Calcular IMC</button>
+                    <button type="button" id="btn-limpar" class="btn-clear">Limpar</button>
+                </div>
+            </form>
+
+            <div id="resultado" class="result"></div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById('imc-form');
+        const inputPeso = document.getElementById('peso');
+        const inputAltura = document.getElementById('altura');
+        const btnLimpar = document.getElementById('btn-limpar');
+        const boxResultado = document.getElementById('resultado');
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const peso = parseFloat(inputPeso.value.replace(',', '.'));
+            const alturaInformada = parseFloat(inputAltura.value.replace(',', '.'));
+
+            if (isNaN(peso) || isNaN(alturaInformada) || peso <= 0 || alturaInformada <= 0) {
+                boxResultado.className = 'result error';
+                boxResultado.textContent = 'Insira valores válidos para peso e altura.';
+                boxResultado.style.display = 'block';
+                return;
+            }
+
+            const alturaMetros = alturaInformada > 3 ? alturaInformada / 100 : alturaInformada;
+            const imc = peso / (alturaMetros * alturaMetros);
+            const info = classificarIMC(imc);
+
+            boxResultado.className = 'result' + (info.saudavel ? ' healthy' : '');
+            boxResultado.innerHTML = `
+                <div class="result-top">
+                    <span class="result-label">Seu Resultado</span>
+                    <span class="badge">${info.classe}</span>
+                </div>
+                <div class="imc-num">${imc.toFixed(1).replace('.', ',')}</div>
+                <p class="imc-desc">${info.texto}</p>
+            `;
+            boxResultado.style.display = 'block';
+        });
+
+        btnLimpar.addEventListener('click', function () {
+            form.reset();
+            boxResultado.style.display = 'none';
+            boxResultado.innerHTML = '';
+            inputPeso.focus();
+        });
+
+        function classificarIMC(imc) {
+            if (imc < 18.5) return { classe: 'Abaixo do peso', saudavel: false, texto: 'Abaixo da faixa recomendada pela OMS.' };
+            if (imc < 25) return { classe: 'Peso normal', saudavel: true, texto: 'Você está na faixa de equilíbrio recomendada.' };
+            if (imc < 30) return { classe: 'Sobrepeso', saudavel: false, texto: 'Levemente acima da faixa de peso normal.' };
+            if (imc < 35) return { classe: 'Obesidade Grau I', saudavel: false, texto: 'Atenção ao acompanhamento de saúde.' };
+            if (imc < 40) return { classe: 'Obesidade Grau II', saudavel: false, texto: 'Recomenda-se avaliação profissional.' };
+            return { classe: 'Obesidade Grau III', saudavel: false, texto: 'Recomenda-se acompanhamento médico.' };
+        }
+    </script>
+
+</body>
+</html>
